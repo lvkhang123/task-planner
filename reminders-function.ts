@@ -106,9 +106,14 @@ Deno.serve(async (req) => {
           -- wait for a device: a reminder isn't used up until there's somewhere to send it
           and exists (select 1 from public.push_subs p where p.user_id = reminders.user_id)
         order by fire_at limit 100 for update skip locked)
-      returning id, user_id, task_id, title, body`;
+      returning id, user_id, task_id, title, body, fire_at`;
     let sent = 0, failed = 0;
+    // Two devices can schedule the same reminder (e.g. the morning summary); send it once.
+    const seen = new Set<string>();
     for (const r of due) {
+      const key = `${r.user_id}|${r.task_id}|${new Date(r.fire_at).getTime()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const subs = await sql`select id, subscription from public.push_subs where user_id = ${r.user_id}`;
       for (const s of subs) {
         const sub = typeof s.subscription === "string" ? JSON.parse(s.subscription) : s.subscription;

@@ -159,6 +159,76 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .nwarn button[hidden]{display:none}
 .foot{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:28px auto 20px;color:var(--mute);font-size:13px;font-weight:600}
 .foot .link{color:var(--mute);text-decoration:underline;font-size:13px}
+.today{margin-top:14px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:14px 14px 10px}
+.today>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.today h2{margin:0;font-size:22px;font-weight:800}
+.today header p{margin:2px 0 0;color:var(--mute);font-size:14px;font-weight:600}
+.aibtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px 0 12px;flex:none}
+.aibtn svg{width:18px;height:18px}
+.tdl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
+.td{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:start;border-radius:14px;padding:2px 4px 6px 0}
+.td+.td{border-top:1px solid var(--line)}
+.td .tt{padding-top:10px}
+.td.must .tt{color:var(--q1t)}
+.why{margin:2px 0 0;color:var(--mute);font-size:13px;font-weight:600}
+.tdnone{color:var(--mute);font-size:14px;padding:10px 4px}
+.tmr{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--acc);display:grid;place-items:center;padding:0;flex:none;margin-top:2px}
+.tmr svg{width:16px;height:16px}
+.tmr.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.mt{font-size:13px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt.on{color:var(--acc)}
+.mt.over{color:var(--q1t)}
+.run{display:flex;align-items:center;gap:10px;margin-top:10px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border-radius:16px;padding:8px 8px 8px 12px}
+.rdot{width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.rdot{animation:none}}
+.rtx{flex:1;min-width:0}
+.rtx b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtx small{display:block;color:var(--mute);font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms li{display:flex;align-items:center;gap:8px}
+.ms li label{flex:1;min-width:0}
+.ms label>span{flex:1;min-width:0}
+.ms label .mt{display:block;margin-top:1px;text-decoration:none}
+.tdx .mt{display:block;margin-top:2px}
+.ms .tmr{width:36px;height:36px}
+.ems li{flex-wrap:wrap}
+.emx{flex-basis:100%;display:flex;align-items:center;gap:10px;padding-left:28px;margin-bottom:6px}
+.emx label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}
+.dlg .emx input.tg{width:92px;min-height:38px;padding:6px 10px;font-size:15px}
+.emx .mt{flex:1}
+#e-estw[hidden]{display:none}
+.asst{display:flex;flex-direction:column;height:min(760px,calc(100% - 8px));overflow:hidden;padding-bottom:14px}
+.asst>header{flex:none}
+.asst h2{display:flex;align-items:center;gap:8px}
+.asi{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acc)}
+.asi svg{width:18px;height:18px}
+.alog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px 12px}
+.msg{max-width:92%;border-radius:18px;padding:10px 14px;font-size:15px;line-height:1.45}
+.msg p{margin:0 0 6px}.msg p:last-child{margin-bottom:0}
+.msg.ai{background:var(--soft);align-self:flex-start;border-bottom-left-radius:6px}
+.msg.me{background:var(--acc);color:var(--accInk);align-self:flex-end;border-bottom-right-radius:6px}
+.amute{color:var(--mute);font-size:13px;font-weight:600}
+.alist{margin:6px 0;padding-left:20px;display:grid;gap:6px}
+.alist li{padding-left:2px}
+.alist .tt{padding:0;font-size:15px}
+.alist small{display:block;color:var(--mute);font-size:12.5px;font-weight:600}
+.atips{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.asugg{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.asugg li{background:var(--card);border-radius:14px;padding:10px 12px}
+.asugg p{margin:0 0 8px;font-size:14px}
+.asugg .ghost{min-height:38px;font-size:14px}
+.achips,.aquick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.achips .chip,.aquick .chip{min-height:36px;padding:0 12px;font-size:13.5px}
+.aquick{flex:none;flex-wrap:nowrap;overflow-x:auto;padding:4px 0 8px;margin:0 -2px;scrollbar-width:none}
+.aquick::-webkit-scrollbar{display:none}
+.adraft{background:var(--card);border-radius:14px;padding:10px 12px;margin-top:2px}
+.adraft b{display:block;font-size:16px;margin-top:2px}
+.ameta{color:var(--mute);font-size:13px;font-weight:600;margin:4px 0 0!important}
+.abtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.abtns .pill,.abtns .ghost{min-height:40px;font-size:14px}
+.abar{flex:none;display:flex;gap:8px;padding-top:6px}
+.abar input{flex:1;min-width:0;font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:10px 16px;min-height:46px}
+.abar .pill{min-height:46px}
 .code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:8px;padding:2px 6px}
 
 </style>
@@ -191,6 +261,11 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 <div id="appui" hidden>
 <div class="wrap"><div class="nbar" id="nbar" hidden><span class="nbi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span><p id="nb-t"></p><div class="nbb"><button class="pill" data-act="nOn" id="nb-on">Turn on</button><button class="link" data-act="nLater">Not now</button></div></div></div>
 <p class="wrap sample" id="hint"></p>
+<section class="wrap" aria-labelledby="td-h"><div class="today" id="today">
+  <header><div><h2 id="td-h">Today</h2><p id="td-sub"></p></div><button class="pill aibtn" data-act="aopen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7zM19 15.5c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z" fill="currentColor"/></svg><span>Assistant</span></button></header>
+  <div id="td-run"></div>
+  <ol class="tdl" id="td-list"></ol>
+</div></section>
 <div class="wrap">
   <div class="terms" role="tablist" aria-label="Task term">
     <button class="term" role="tab" data-act="term" data-v="short" id="tab-short"><b>Short term <i id="n-short">0</i></b><span>Can finish within a week</span></button>
@@ -214,6 +289,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
     <span class="fl">Term</span>
     <div class="seg" data-g="term"></div>
     <div id="e-hzw"><span class="fl">Can finish within</span><div class="seg" data-g="horizon"></div></div>
+    <div id="e-estw"><span class="fl">Time needed <small>helps plan your day</small></span><div class="seg" data-g="est"></div></div>
     <span class="fl">Priority <small>tap what applies</small></span>
     <div class="seg" data-g="flags"></div>
     <p class="qres" id="e-q"></p>
@@ -227,7 +303,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
     <div id="e-remc"><span class="fl2">Remind me</span><div class="seg" id="e-remoffs"></div><label class="fl2" for="e-remtime">At</label><input type="time" id="e-remtime"></div>
     <p class="qres" id="e-remnext"></p>
     <div class="nwarn" id="e-nw" hidden><p id="e-nwt"></p><button class="ghost" data-act="nOn" id="e-non">Turn on notifications</button></div>
-    <div id="e-msw"><span class="fl">Milestones <small>small steps toward this goal</small></span><ul class="ems" id="e-ms"></ul>
+    <div id="e-msw"><span class="fl">Milestones <small>small steps, each with a target time and a timer</small></span><ul class="ems" id="e-ms"></ul>
       <div class="newlab"><input type="text" id="e-msnew" placeholder="Add a milestone, then press Enter" autocomplete="off" aria-label="New milestone"><button class="ghost" data-act="msadd">Add</button></div></div>
     <label for="e-notes">Notes</label>
     <textarea id="e-notes" rows="3" placeholder="Anything to remember"></textarea>
@@ -235,6 +311,14 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   </section>
 </div>
 
+<div class="ov" id="as" hidden>
+  <section class="dlg asst" role="dialog" aria-modal="true" aria-labelledby="as-h">
+    <header><h2 id="as-h"><span class="asi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7zM19 15.5c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z" fill="currentColor"/></svg></span>Assistant</h2><button class="x" data-act="aclose" aria-label="Close">×</button></header>
+    <div class="alog" id="alog" aria-live="polite"></div>
+    <div class="aquick"><button class="chip" data-act="achip" data-v="Plan my day">Plan my day</button><button class="chip" data-act="achip" data-v="What's overdue?">Overdue?</button><button class="chip" data-act="achip" data-v="What's due this week?">This week</button><button class="chip" data-act="achip" data-v="Tidy up my list">Tidy up</button><button class="chip" data-act="achip" data-v="How much time have I spent?">Time spent</button><button class="chip" data-act="achip" data-v="Morning summary">Morning summary</button><button class="chip" data-act="achip" data-v="Help">Help</button></div>
+    <form class="abar" id="aform"><input type="text" id="ain" placeholder="Add a task or ask me something" autocomplete="off" aria-label="Message the assistant" enterkeyhint="send"><button class="pill" type="submit">Send</button></form>
+  </section>
+</div>
 <div id="toast" role="status" hidden><span id="toast-t"></span><button id="toast-u" data-act="undo">Undo</button></div>
 
 <script src="config.js"></script>
