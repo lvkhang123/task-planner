@@ -1,6 +1,6 @@
 // Connects the app to your Supabase project.
-// Supabase dashboard -> Project Settings -> API Keys: paste the Project URL and the publishable key.
+// Supabase dashboard -> Project Settings -> API Keys: copy the publishable key and paste it below.
 window.TP_CONFIG = {
-  url: "PASTE_PROJECT_URL_HERE",
-  key: "PASTE_PUBLISHABLE_KEY_HERE"
+  url: "https://bovslekqppcymcjhqlcb.supabase.co",
+  key: "sb_publishable__csNCXgmfogorpUfX6pVTg_w8XYZIMN"
 };

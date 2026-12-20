@@ -357,6 +357,7 @@ async function startData(){
   if(channel)sb.removeChannel(channel);
   channel=sb.channel("tp-"+user.id)
     .on("postgres_changes",{event:"*",schema:"public",table:"tasks",filter:"user_id=eq."+user.id},onTaskChange)
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:"tasks"},onTaskChange)
     .on("postgres_changes",{event:"*",schema:"public",table:"settings",filter:"user_id=eq."+user.id},p=>{if(p.new&&p.new.data){applySettings(p.new.data);saveCache();render();if(setOpen)setSync()}})
     .subscribe();
 }
