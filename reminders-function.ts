@@ -1,7 +1,7 @@
 // Task planner: reminder sender (Supabase Edge Function "reminders").
 // GET  -> returns the Web Push public key the app needs to subscribe a device.
 // POST -> sends every reminder that is due and not yet sent, as a push notification.
-// pg_cron calls POST every 5 minutes; the app also calls it after "Send a test".
+// pg_cron calls POST every minute; the app also calls it after "Send a test".
 // Deploy with "Verify JWT" turned OFF. No secrets are needed: the push keys are
 // generated on first use and kept in the private schema, which the API can't read.
 import postgres from "npm:postgres@3.4.5";
@@ -103,6 +103,8 @@ Deno.serve(async (req) => {
       where id in (
         select id from public.reminders
         where sent_at is null and fire_at <= now() and fire_at > now() - interval '1 day'
+          -- wait for a device: a reminder isn't used up until there's somewhere to send it
+          and exists (select 1 from public.push_subs p where p.user_id = reminders.user_id)
         order by fire_at limit 100 for update skip locked)
       returning id, user_id, task_id, title, body`;
     let sent = 0, failed = 0;

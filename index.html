@@ -145,6 +145,20 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .fl2{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
 #e-remc[hidden]{display:none}
 .dlg input[type=time]{width:100%;font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:44px}
+.nbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border:1.5px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:18px;padding:10px 12px 10px 14px}
+.nbar[hidden],.nwarn[hidden]{display:none}
+.nbi{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--card);color:var(--acc);flex:none}
+.nbi svg{width:20px;height:20px}
+.nbar p{flex:1 1 220px;margin:0;font-weight:700;font-size:14px}
+.nbb{display:flex;align-items:center;gap:6px;margin-left:auto}
+.nbb .pill{min-height:40px}
+.nbb .link{padding:0 8px;color:var(--mute)}
+.nwarn{margin-top:10px;background:var(--soft);border-radius:14px;padding:10px 12px}
+.nwarn p{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink)}
+.nwarn .ghost{background:var(--card)}
+.nwarn button[hidden]{display:none}
+.foot{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:28px auto 20px;color:var(--mute);font-size:13px;font-weight:600}
+.foot .link{color:var(--mute);text-decoration:underline;font-size:13px}
 .code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:8px;padding:2px 6px}
 
 </style>
@@ -152,7 +166,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <header class="wrap top">
   <div><h1>Task planner</h1><p id="sum"></p></div>
-  <div class="hbtn" id="hbtns" hidden><button class="ghost icon" data-act="sopen" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button class="pill" data-act="add">+ Add task</button></div>
+  <div class="hbtn" id="hbtns" hidden><button class="pill" data-act="add">+ Add task</button></div>
 </header>
 <p class="wrap note" id="note" hidden></p>
 
@@ -175,6 +189,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 </section>
 
 <div id="appui" hidden>
+<div class="wrap"><div class="nbar" id="nbar" hidden><span class="nbi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span><p id="nb-t"></p><div class="nbb"><button class="pill" data-act="nOn" id="nb-on">Turn on</button><button class="link" data-act="nLater">Not now</button></div></div></div>
 <p class="wrap sample" id="hint"></p>
 <div class="wrap">
   <div class="terms" role="tablist" aria-label="Task term">
@@ -188,6 +203,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   <div class="mx" id="mx"></div>
   <details class="donebox" id="donebox"><summary id="donesum">Completed</summary><ul id="donelist"></ul><button class="clear" data-act="clearDone">Clear completed</button></details>
 </main>
+<footer class="wrap foot"><span id="acct"></span><button class="link" data-act="signout">Sign out</button></footer>
 </div>
 
 <div class="ov" id="ov" hidden>
@@ -210,6 +226,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
     <div class="seg" id="e-remmode"></div>
     <div id="e-remc"><span class="fl2">Remind me</span><div class="seg" id="e-remoffs"></div><label class="fl2" for="e-remtime">At</label><input type="time" id="e-remtime"></div>
     <p class="qres" id="e-remnext"></p>
+    <div class="nwarn" id="e-nw" hidden><p id="e-nwt"></p><button class="ghost" data-act="nOn" id="e-non">Turn on notifications</button></div>
     <div id="e-msw"><span class="fl">Milestones <small>small steps toward this goal</small></span><ul class="ems" id="e-ms"></ul>
       <div class="newlab"><input type="text" id="e-msnew" placeholder="Add a milestone, then press Enter" autocomplete="off" aria-label="New milestone"><button class="ghost" data-act="msadd">Add</button></div></div>
     <label for="e-notes">Notes</label>
@@ -218,23 +235,6 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   </section>
 </div>
 
-<div class="ov" id="set" hidden>
-  <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="s-h">
-    <header><h2 id="s-h">Settings</h2><button class="x" data-act="sclose" aria-label="Close">×</button></header>
-    <span class="fl">Default reminders</span>
-    <p class="qres" id="s-desc"></p>
-    <div class="seg" id="s-offs"></div>
-    <label for="s-time">At</label>
-    <input type="time" id="s-time">
-    <span class="fl">Notifications on this device</span>
-    <p class="qres" id="s-nstat"></p>
-    <div class="seg"><button class="pill" data-act="nOn" id="s-non" hidden>Turn on notifications</button><button class="ghost" data-act="nTest" id="s-ntest" hidden>Send a test notification</button></div>
-    <p class="qres" id="s-ios" hidden>On iPhone: open this page in Safari, tap Share, then Add to Home Screen. Open Tasks from your home screen and turn on notifications there.</p>
-    <span class="fl">Account</span>
-    <p class="qres" id="s-acct"></p>
-    <div class="efoot"><button class="ghost red" data-act="signout">Sign out</button><button class="pill" data-act="sclose">Done</button></div>
-  </section>
-</div>
 <div id="toast" role="status" hidden><span id="toast-t"></span><button id="toast-u" data-act="undo">Undo</button></div>
 
 <script src="config.js"></script>

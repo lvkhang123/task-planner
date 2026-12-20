@@ -26,8 +26,9 @@ const unb64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="="
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 
-let sb=null,user=null,channel=null,loaded=false,pendingRender=false,openId=null,setOpen=false,undoFn=null,toastT=0,dragId=null,lastFocus=null,setT=0;
+let sb=null,user=null,channel=null,loaded=false,pendingRender=false,openId=null,undoFn=null,toastT=0,dragId=null,lastFocus=null,setT=0;
 let labels=DEF_LABELS.map((n,i)=>({n,c:PAL[i]})),remind={...DEF_REMIND},tasks=[];
+let nState="",actx=null;const lastRem={};
 const inDb=new Set(),timers={},busy={},again={},failed=new Set();
 const U={term:"short",hz:"",lab:"",open:[]};
 const labelsAll=()=>{const l=labels.slice();for(const t of tasks)if(t.label&&!l.some(x=>x.n===t.label))l.push({n:t.label,c:PAL[hash(t.label)%PAL.length]});return l};
@@ -98,6 +99,7 @@ function render(){
   $("#donesum").textContent=`Completed (${done.length})`;
   $("#donelist").innerHTML=done.map(t=>`<li><button class="chk" data-act="undone" data-id="${esc(t.id)}" aria-label="Mark “${esc(t.title)}” not done"></button><button class="tt" data-act="open" data-id="${esc(t.id)}">${esc(t.title)}</button><button class="rm" data-act="rm" data-id="${esc(t.id)}" aria-label="Delete “${esc(t.title)}”" title="Delete task">${TRASH}</button></li>`).join("");
   if(key){const el=[...document.querySelectorAll(`[data-act="${key[0]}"]`)].find(x=>(x.dataset.id||"")===key[1]&&(x.dataset.v||"")===key[2]&&(x.dataset.q||"")===key[3]);if(el)el.focus()}
+  nUi();
 }
 const segBtns={
   term:t=>[["short","Short term"],["long","Long term"]].map(([v,l])=>`<button type="button" data-act="eset" data-k="term" data-v="${v}" aria-pressed="${t.term===v}">${l}</button>`).join(""),
@@ -154,7 +156,6 @@ async function flush(id){
 function retryFailed(){for(const id of [...failed])flush(id)}
 function saveSettings(){clearTimeout(setT);setT=setTimeout(async()=>{if(!sb||!user)return;const r=await sb.from("settings").upsert({user_id:user.id,data:{labels,remind},updated_at:new Date().toISOString()});if(r.error)note("Settings couldn't be saved. Check your connection.");saveCache()},400)}
 let resT=0;
-function resyncDefaults(){clearTimeout(resT);resT=setTimeout(async()=>{for(const t of tasks)if(t.remind===null&&inDb.has(t.id)&&!dirty(t.id)){try{await syncReminders(t)}catch(e){failed.add(t.id)}}},500)}
 function applySettings(d){if(!d)return;const l=cleanLabels(d.labels);if(l.length)labels=l;const r=cleanRemind(d.remind);if(r)remind=r}
 function patch(id,ch){const t=get(id);if(!t)return;Object.assign(t,ch);queueSave(id);render();if(openId===id)edSync()}
 function touch(id){queueSave(id);render()}
@@ -163,16 +164,17 @@ function saveLabels(){saveSettings()}
 // ---- editor ----
 function remSync(){
   const t=get(openId);if(!t)return;
-  const mode=t.remind==="off"?"off":t.remind?"custom":"default";
-  $("#e-remmode").innerHTML=[["default","Default"],["custom","Custom"],["off","Off"]].map(([v,l])=>`<button type="button" data-act="rmode" data-v="${v}" aria-pressed="${mode===v}">${l}</button>`).join("");
-  $("#e-remc").hidden=mode!=="custom";
-  if(mode==="custom"){
-    $("#e-remoffs").innerHTML=OFFS.map(([n,l])=>`<button type="button" data-act="roff" data-v="${n}" aria-pressed="${t.remind.offsets.includes(n)}">${l}</button>`).join("");
-    if(document.activeElement!==$("#e-remtime"))$("#e-remtime").value=t.remind.time;
+  const on=t.remind!=="off",r=effRemind(t)||remind;
+  $("#e-remmode").innerHTML=[["on","On"],["off","Off"]].map(([v,l])=>`<button type="button" data-act="rmode" data-v="${v}" aria-pressed="${(v==="on")===on}">${l}</button>`).join("");
+  $("#e-remc").hidden=!on;
+  if(on){
+    $("#e-remoffs").innerHTML=OFFS.map(([n,l])=>`<button type="button" data-act="roff" data-v="${n}" aria-pressed="${r.offsets.includes(n)}">${l}</button>`).join("");
+    if(document.activeElement!==$("#e-remtime"))$("#e-remtime").value=r.time;
   }
   const next=remindersFor(t).sort((a,b)=>a.at-b.at)[0];
-  $("#e-remnext").textContent=mode==="off"?"No reminders for this task.":!t.due?"Add a due date to get reminders.":t.done?"Task is done, so no reminders.":
-    (mode==="default"?`Default: ${describe(remind)}. `:"")+(next?`Next reminder: ${fmtWhen(next.at)}.`:"No upcoming reminders.");
+  $("#e-remnext").textContent=!on?"No reminders for this task.":!t.due?"Add a due date to get reminders.":t.done?"Task is done, so no reminders.":
+    !r.offsets.length?"Pick when you'd like to be reminded.":next?`Next reminder: ${fmtWhen(next.at)}.`:"Those reminder times have already passed.";
+  nUi();
 }
 function edMs(){const t=get(openId);if(!t)return;$("#e-ms").innerHTML=t.milestones.map((m,i)=>`<li><input type="checkbox" data-emc="${i}" aria-label="Milestone ${i+1} done"${m.d?" checked":""}><input type="text" data-emt="${i}" value="${esc(m.t)}" aria-label="Milestone ${i+1}" autocomplete="off"><button class="x" data-act="emdel" data-i="${i}" aria-label="Delete milestone ${i+1}">×</button></li>`).join("")}
 function openEd(id,fresh){
@@ -190,7 +192,7 @@ function closeEd(){
   if(lastFocus&&document.contains(lastFocus))lastFocus.focus();
 }
 function addTask(q){
-  const t=norm(newId(),{term:U.term,horizon:U.hz||"1d",urgent:q?q===1||q===3:false,important:q?q===1||q===2:true,label:U.lab||(labels[0]&&labels[0].n)||"",created:Date.now()});
+  const t=norm(newId(),{term:U.term,horizon:U.hz||"1d",urgent:q?q===1||q===3:false,important:q?q===1||q===2:true,label:U.lab||(labels[0]&&labels[0].n)||"",created:Date.now(),remind:{offsets:remind.offsets.slice(),time:remind.time}});
   tasks.push(t);openEd(t.id,true);
 }
 function addMs(id,text){const t=get(id);const v=text.trim();if(!t||!v)return false;t.milestones.push({t:v,d:false});queueSave(id);return true}
@@ -207,28 +209,36 @@ function clearDone(){
   toast(`Cleared ${plural(gone.length,"completed task")}`,()=>{for(const t of gone)if(!get(t.id)){tasks.push(t);queueSave(t.id)}tasks.sort(byCreated);render()});
 }
 
-// ---- settings & notifications ----
-function setSync(){
-  $("#s-offs").innerHTML=OFFS.map(([n,l])=>`<button type="button" data-act="soff" data-v="${n}" aria-pressed="${remind.offsets.includes(n)}">${l}</button>`).join("");
-  if(document.activeElement!==$("#s-time"))$("#s-time").value=remind.time;
-  $("#s-desc").textContent=`Tasks with a due date remind you ${describe(remind)}, unless you set them differently.`;
-  $("#s-acct").textContent=user?`Signed in as ${user.email}`:"";
-  nstat();
-}
-async function nstat(){
-  const st=$("#s-nstat"),on=$("#s-non"),test=$("#s-ntest"),ios=$("#s-ios");
-  ios.hidden=!(isIOS&&!standalone);
+// ---- notifications ----
+const hasUpcoming=()=>tasks.some(t=>remindersFor(t).length);
+async function refreshPush(){
   const can="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
-  if(!can){st.textContent=isIOS&&!standalone?"Add the app to your home screen first (see below).":"This browser can't show notifications.";on.hidden=true;test.hidden=true;return}
-  if(Notification.permission==="denied"){st.textContent="Notifications are blocked for this app. Allow them in your device or browser settings.";on.hidden=true;test.hidden=true;return}
-  let sub=null;try{const reg=await navigator.serviceWorker.ready;sub=await reg.pushManager.getSubscription()}catch(e){}
-  st.textContent=sub&&Notification.permission==="granted"?"On for this device.":"Off for this device.";
-  on.hidden=!!(sub&&Notification.permission==="granted");test.hidden=!on.hidden;
+  if(isIOS&&!standalone)nState="ios";
+  else if(!can)nState="unsupported";
+  else if(Notification.permission==="denied")nState="denied";
+  else{let sub=null;try{const reg=await navigator.serviceWorker.ready;sub=await reg.pushManager.getSubscription()}catch(e){}
+    nState=sub&&Notification.permission==="granted"?"on":"off"}
+  nUi();
+}
+const N_TXT={
+  off:"Notifications are off on this device, so you won't hear your reminders here.",
+  ios:"To get reminders on iPhone, open this page in Safari, tap Share, then Add to Home Screen. Open Tasks from your home screen and turn on notifications there.",
+  denied:"Notifications are blocked for this app on this device. Allow them in your device or browser settings to get reminders.",
+  unsupported:"This browser can't show notifications. Use the installed app on your phone or laptop to get reminders."};
+function nUi(){
+  const show=!!nState&&nState!=="on";
+  let later=0;try{later=+localStorage.getItem("tp-nlater")||0}catch(e){}
+  const bar=$("#nbar");
+  bar.hidden=!(user&&loaded&&show&&hasUpcoming()&&Date.now()-later>3*864e5);
+  if(!bar.hidden){$("#nb-t").textContent=nState==="off"?"Turn on notifications so your reminders reach this device.":N_TXT[nState];$("#nb-on").hidden=nState!=="off"}
+  const t=openId&&get(openId),w=$("#e-nw");
+  w.hidden=!(t&&show&&t.remind!=="off"&&t.due&&!t.done);
+  if(!w.hidden){$("#e-nwt").textContent=N_TXT[nState];$("#e-non").hidden=nState!=="off"}
 }
 async function enablePush(){
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=="granted"){nstat();return}
+    if(perm!=="granted"){await refreshPush();return}
     const reg=await navigator.serviceWorker.ready;
     const k=await (await fetch(FN)).json();
     if(!k.publicKey)throw new Error("the reminder service isn't set up yet");
@@ -237,20 +247,34 @@ async function enablePush(){
     const j=sub.toJSON();
     const r=await sb.from("push_subs").upsert({endpoint:j.endpoint,subscription:j},{onConflict:"endpoint"});
     if(r.error)throw r.error;
-    toast("Notifications are on for this device");
-  }catch(e){note("Couldn't turn on notifications: "+(e&&e.message||e))}
-  nstat();
+    await refreshPush();
+    sendTest();
+  }catch(e){note("Couldn't turn on notifications: "+(e&&e.message||e));refreshPush()}
 }
 async function sendTest(){
   try{
-    const r=await sb.from("reminders").insert({task_id:newId(),fire_at:new Date().toISOString(),title:"Task planner",body:"Test: your reminders are working."});
+    const r=await sb.from("reminders").insert({task_id:newId(),fire_at:new Date().toISOString(),title:"Notifications are on",body:"Your reminders will arrive like this."});
     if(r.error)throw r.error;
     await fetch(FN,{method:"POST"});
-    toast("Test sent. It should arrive in a few seconds.");
-  }catch(e){note("Couldn't send a test: "+(e&&e.message||e))}
+    toast("Notifications are on. A test is on its way.");
+  }catch(e){toast("Notifications are on for this device")}
 }
-function openSet(){setOpen=true;lastFocus=document.activeElement;setSync();$("#set").hidden=false;document.body.style.overflow="hidden";$("#set .x").focus()}
-function closeSet(){setOpen=false;$("#set").hidden=true;document.body.style.overflow="";if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
+// A soft, short bell for reminders that arrive while the app is open.
+function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;actx=new C()}if(actx.state==="suspended")actx.resume()}catch(e){}}
+function ting(){
+  try{unlockAudio();if(!actx)return;const t0=actx.currentTime+0.03;
+    for(const [f,g,d] of [[1318.5,0.12,1.3],[2637,0.035,0.8],[3955.5,0.012,0.45]]){
+      const o=actx.createOscillator(),v=actx.createGain();o.type="sine";o.frequency.value=f;
+      v.gain.setValueAtTime(0.0001,t0);v.gain.exponentialRampToValueAtTime(g,t0+0.006);v.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+      o.connect(v);v.connect(actx.destination);o.start(t0);o.stop(t0+d+0.05)}
+  }catch(e){}
+}
+addEventListener("pointerdown",unlockAudio,{passive:true});
+addEventListener("keydown",unlockAudio);
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{
+  const d=e.data||{};if(d.type!=="reminder"||document.visibilityState!=="visible")return;
+  ting();toast(d.body?`${d.title}: ${d.body}`:d.title||"Reminder");
+});
 
 // ---- events ----
 document.addEventListener("click",e=>{
@@ -268,22 +292,20 @@ document.addEventListener("click",e=>{
   else if(a==="eset"){const t=get(openId),k=b.dataset.k;if(!t)return;
     if(k==="urgent"||k==="important")patch(openId,{[k]:!t[k]});else patch(openId,{[k]:b.dataset.v});
     const nb=document.querySelector(`#ov [data-k="${k}"]${b.dataset.v?`[data-v="${CSS.escape(b.dataset.v)}"]`:""}`);if(nb)nb.focus()}
-  else if(a==="rmode"){const t=get(openId);if(!t)return;const v=b.dataset.v,cur=effRemind(t)||remind;
-    patch(openId,{remind:v==="off"?"off":v==="custom"?{offsets:cur.offsets.slice(),time:cur.time}:null});const nb=document.querySelector(`#e-remmode [data-v="${v}"]`);if(nb)nb.focus()}
-  else if(a==="roff"){const t=get(openId);if(!t||!t.remind||t.remind==="off")return;const n=+b.dataset.v,o=t.remind.offsets;
-    patch(openId,{remind:{...t.remind,offsets:(o.includes(n)?o.filter(x=>x!==n):[...o,n]).sort((x,y)=>y-x)}});const nb=document.querySelector(`#e-remoffs [data-v="${n}"]`);if(nb)nb.focus()}
+  else if(a==="rmode"){const t=get(openId);if(!t)return;const v=b.dataset.v;if((v==="on")===(t.remind!=="off"))return;
+    if(v==="off")lastRem[openId]=effRemind(t)||remind;const cur=v==="on"?(lastRem[openId]||remind):null;
+    patch(openId,{remind:v==="off"?"off":{offsets:cur.offsets.slice(),time:cur.time}});const nb=document.querySelector(`#e-remmode [data-v="${v}"]`);if(nb)nb.focus()}
+  else if(a==="roff"){const t=get(openId);if(!t||t.remind==="off")return;const n=+b.dataset.v,cur=effRemind(t)||remind,o=cur.offsets;
+    patch(openId,{remind:{time:cur.time,offsets:(o.includes(n)?o.filter(x=>x!==n):[...o,n]).sort((x,y)=>y-x)}});const nb=document.querySelector(`#e-remoffs [data-v="${n}"]`);if(nb)nb.focus()}
   else if(a==="newlab"){const inp=$("#e-newlab"),n=inp.value.trim().slice(0,24);if(!n||!openId)return;let l=labels.find(x=>x.n.toLowerCase()===n.toLowerCase());if(!l){l={n,c:PAL[labels.length%PAL.length]};labels.push(l);saveLabels()}inp.value="";patch(openId,{label:l.n})}
   else if(a==="msadd"){if(addMs(openId,$("#e-msnew").value)){$("#e-msnew").value="";edMs();render()}$("#e-msnew").focus()}
   else if(a==="emdel"){const t=get(openId);if(!t)return;t.milestones.splice(+b.dataset.i,1);edMs();touch(openId)}
   else if(a==="del")delTask(openId);
   else if(a==="rm")delTask(id);
   else if(a==="clearDone")clearDone();
-  else if(a==="sopen")openSet();
-  else if(a==="sclose")closeSet();
-  else if(a==="soff"){const n=+b.dataset.v,o=remind.offsets;remind={...remind,offsets:(o.includes(n)?o.filter(x=>x!==n):[...o,n]).sort((x,y)=>y-x)};setSync();saveSettings();resyncDefaults();render();const nb=document.querySelector(`#s-offs [data-v="${n}"]`);if(nb)nb.focus()}
   else if(a==="nOn")enablePush();
-  else if(a==="nTest")sendTest();
-  else if(a==="signout"){closeSet();sb.auth.signOut()}
+  else if(a==="nLater"){try{localStorage.setItem("tp-nlater",String(Date.now()))}catch(e){}nUi()}
+  else if(a==="signout")sb.auth.signOut();
   else if(a==="amode"){const up=$("#a-go").dataset.mode!=="up";$("#a-go").dataset.mode=up?"up":"in";$("#a-h").textContent=up?"Create your account":"Sign in";$("#a-go").textContent=up?"Create account":"Sign in";$("#a-mode").textContent=up?"Have an account? Sign in":"New here? Create an account";$("#a-pw").autocomplete=up?"new-password":"current-password";$("#a-msg").textContent=""}
   else if(a==="undo"){const f=undoFn;undoFn=null;$("#toast").hidden=true;if(f)f()}
 });
@@ -292,8 +314,7 @@ document.addEventListener("change",e=>{
   if(el.dataset.act==="ms"){const t=get(el.dataset.id);if(t&&t.milestones[+el.dataset.i]){t.milestones[+el.dataset.i].d=el.checked;touch(t.id)}}
   else if(el.dataset.emc!==undefined){const t=get(openId);if(t&&t.milestones[+el.dataset.emc]){t.milestones[+el.dataset.emc].d=el.checked;touch(openId)}}
   else if(el.id==="e-due")patch(openId,{due:/^\d{4}-\d{2}-\d{2}$/.test(el.value)?el.value:""});
-  else if(el.id==="e-remtime"){const t=get(openId);if(t&&t.remind&&t.remind!=="off"&&/^\d{2}:\d{2}$/.test(el.value))patch(openId,{remind:{...t.remind,time:el.value}})}
-  else if(el.id==="s-time"){if(/^\d{2}:\d{2}$/.test(el.value)){remind={...remind,time:el.value};setSync();saveSettings();resyncDefaults();render()}}
+  else if(el.id==="e-remtime"){const t=get(openId);if(t&&t.remind!=="off"&&/^\d{2}:\d{2}$/.test(el.value)){const cur=effRemind(t)||remind;patch(openId,{remind:{offsets:cur.offsets.slice(),time:el.value}})}}
 });
 document.addEventListener("input",e=>{
   const el=e.target;
@@ -303,7 +324,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("keydown",e=>{
   const el=e.target;
-  if(e.key==="Escape"){if(openId)closeEd();else if(setOpen)closeSet()}
+  if(e.key==="Escape"){if(openId)closeEd()}
   else if(e.key==="Enter"&&el.dataset&&el.dataset.msadd){e.preventDefault();const id=el.dataset.msadd;if(addMs(id,el.value)){render();const n=document.querySelector(`[data-msadd="${CSS.escape(id)}"]`);if(n)n.focus()}}
   else if(e.key==="Enter"&&el.id==="e-msnew"){e.preventDefault();if(addMs(openId,el.value)){el.value="";edMs();render()}}
   else if(e.key==="Enter"&&el.id==="e-newlab"){e.preventDefault();$('[data-act="newlab"]').click()}
@@ -345,24 +366,24 @@ async function refetch(){
   loaded=true;if(!failed.size)note("");saveCache();
   const ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains("msadd"))pendingRender=true;else render();
   if(openId){if(!get(openId))hideEd();else edSync()}
-  if(setOpen)setSync();
 }
 function show(w){
   $("#setup").hidden=w!=="setup";$("#auth").hidden=w!=="auth";$("#appui").hidden=w!=="app";$("#hbtns").hidden=w!=="app";
   if(w==="auth")$("#sum").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
 }
 async function startData(){
-  show("app");loaded=false;loadCache();render();
+  show("app");loaded=false;$("#acct").textContent="Signed in as "+user.email;loadCache();render();
   await refetch();
+  refreshPush();
   if(channel)sb.removeChannel(channel);
   channel=sb.channel("tp-"+user.id)
     .on("postgres_changes",{event:"*",schema:"public",table:"tasks",filter:"user_id=eq."+user.id},onTaskChange)
     .on("postgres_changes",{event:"DELETE",schema:"public",table:"tasks"},onTaskChange)
-    .on("postgres_changes",{event:"*",schema:"public",table:"settings",filter:"user_id=eq."+user.id},p=>{if(p.new&&p.new.data){applySettings(p.new.data);saveCache();render();if(setOpen)setSync()}})
+    .on("postgres_changes",{event:"*",schema:"public",table:"settings",filter:"user_id=eq."+user.id},p=>{if(p.new&&p.new.data){applySettings(p.new.data);saveCache();render()}})
     .subscribe();
 }
-function stopData(){if(channel){sb.removeChannel(channel);channel=null}tasks=[];inDb.clear();loaded=false;hideEd();if(setOpen)closeSet()}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&user){retryFailed();refetch();render()}});
+function stopData(){if(channel){sb.removeChannel(channel);channel=null}tasks=[];inDb.clear();loaded=false;hideEd();nState=""}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&user){retryFailed();refetch();render();refreshPush()}});
 addEventListener("online",()=>{if(user){retryFailed();refetch()}});
 addEventListener("claude:export",e=>e.detail.setRows("#view",tasks.filter(t=>t.title.trim()).map(t=>({Task:t.title,Term:t.term==="short"?"Short term":"Long term","Finish within":t.term==="short"?HZ.find(h=>h[0]===t.horizon)[1]:"More than a week",Priority:QD[quad(t)][0],Label:t.label,"Due date":t.due,Done:t.done?"Yes":"",Milestones:t.milestones.map(m=>(m.d?"[x] ":"[ ] ")+m.t).join("; "),Notes:t.notes}))));
 

@@ -56,8 +56,8 @@ grant select, insert, update, delete on public.tasks, public.settings, public.pu
 -- Live sync between devices.
 alter publication supabase_realtime add table public.tasks, public.settings;
 
--- Check for due reminders every 5 minutes.
-select cron.schedule('task-reminders', '*/5 * * * *', $$
+-- Check for due reminders every minute.
+select cron.schedule('task-reminders', '* * * * *', $$
   select net.http_post(
     url := 'https://__PROJECT_REF__.supabase.co/functions/v1/reminders',
     body := '{}'::jsonb,
